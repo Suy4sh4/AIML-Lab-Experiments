@@ -20,7 +20,5 @@ Programs:
 11. K-Means clustering
 12. Hierarchical clustering
 
-Install: pip install -r requirements.txt
-Run: python 01_bfs.py
-
-The CSV files used by experiments 6, 7, 10 and 11 are in the data folder.
+Language: Python
+Environment: Anaconda / Jupyter Notebook

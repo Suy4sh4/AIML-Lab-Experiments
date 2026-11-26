@@ -1,49 +1,24 @@
 # Program to perform basic data preprocessing
 # AIML Practical 6
 
-from pathlib import Path
-
 import pandas as pd
-from sklearn.compose import ColumnTransformer
-from sklearn.impute import SimpleImputer
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import MinMaxScaler, OneHotEncoder
+from sklearn.preprocessing import LabelEncoder, MinMaxScaler
 
-# '?' in this dataset means the value was not recorded
-path = Path(__file__).resolve().parent / 'data' / 'auto-mpg.csv'
-df = pd.read_csv(path, na_values='?').drop(columns=['name'])
+# Example dataset; replace with a downloaded CSV if required.
+df = pd.DataFrame({
+    "Age": [20, 25, None, 30, 35],
+    "City": ["Pune", "Mumbai", "Pune", None, "Nashik"],
+    "Score": [50, 60, 70, None, 90]
+})
+print("Original data:\n", df)
 
-print("Shape:", df.shape)
-print("\nMissing values:")
-print(df.isna().sum().to_string())
+# fill the missing values
+df["Age"] = df["Age"].fillna(df["Age"].mean())
+df["Score"] = df["Score"].fillna(df["Score"].mean())
+df["City"] = df["City"].fillna(df["City"].mode()[0])
 
-numeric = ['cylinders', 'displacement', 'horsepower',
-           'weight', 'acceleration', 'model_year']
-category = ['origin']
+# convert city names to numbers and scale the numeric columns
+df["City_encoded"] = LabelEncoder().fit_transform(df["City"])
+df[["Age", "Score"]] = MinMaxScaler().fit_transform(df[["Age", "Score"]])
 
-# fill missing numbers with the median, scale them between 0 and 1
-num_pipe = Pipeline([
-    ('fill', SimpleImputer(strategy='median')),
-    ('scale', MinMaxScaler())
-])
-
-# fill missing categories with the most common one, then convert to 0/1 columns
-cat_pipe = Pipeline([
-    ('fill', SimpleImputer(strategy='most_frequent')),
-    ('encode', OneHotEncoder(handle_unknown='ignore', sparse_output=False))
-])
-
-preprocess = ColumnTransformer([
-    ('num', num_pipe, numeric),
-    ('cat', cat_pipe, category)
-])
-
-clean = preprocess.fit_transform(df)
-cols = numeric + list(
-    preprocess.named_transformers_['cat']
-    .named_steps['encode'].get_feature_names_out(category)
-)
-clean_df = pd.DataFrame(clean, columns=cols)
-
-print("\nAfter preprocessing:", clean_df.shape)
-print(clean_df.head().round(3).to_string(index=False))
+print("\nPreprocessed data:\n", df)

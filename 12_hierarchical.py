@@ -1,45 +1,33 @@
-# Program to implement Hierarchical Clustering on Iris dataset
+# Program to implement Hierarchical Clustering
 # AIML Practical 12
 
-from pathlib import Path
-
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
-import numpy as np
-
-from scipy.cluster.hierarchy import dendrogram, linkage
-from sklearn.cluster import AgglomerativeClustering, KMeans
 from sklearn.datasets import load_iris
-from sklearn.metrics import adjusted_rand_score
 from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans, AgglomerativeClustering
+from sklearn.metrics import silhouette_score
+from scipy.cluster.hierarchy import linkage, dendrogram
+import matplotlib.pyplot as plt
 
-iris = load_iris()
-X = StandardScaler().fit_transform(iris.data)
+data = load_iris()
+X = StandardScaler().fit_transform(data.data)
 
-linked = linkage(X, method='ward')
+# dendrogram
+linked = linkage(X, method="ward")
+plt.figure(figsize=(10, 5))
+dendrogram(linked, truncate_mode="lastp", p=30)
+plt.title("Hierarchical Clustering Dendrogram")
+plt.xlabel("Sample / Cluster")
+plt.ylabel("Distance")
+plt.show()
 
-output = Path(__file__).resolve().parent / 'output'
-output.mkdir(exist_ok=True)
-plt.figure(figsize=(9, 5))
-dendrogram(linked, labels=iris.target_names[iris.target],
-           leaf_rotation=90, color_threshold=8)
-plt.title('Dendrogram - Hierarchical Clustering')
-plt.xlabel('Samples')
-plt.ylabel('Distance')
-plt.tight_layout()
-plt.savefig(output / 'dendrogram.png', dpi=120)
-plt.close()
-print("Dendrogram saved in the output folder.")
+hier = AgglomerativeClustering(n_clusters=3).fit_predict(X)
+kmeans = KMeans(n_clusters=3, random_state=42, n_init=10).fit_predict(X)
 
-hier = AgglomerativeClustering(n_clusters=3, linkage='ward').fit_predict(X)
-kmeans = KMeans(n_clusters=3, n_init=10, random_state=42).fit_predict(X)
+print("Hierarchical silhouette:", round(silhouette_score(X, hier), 4))
+print("K-Means silhouette:", round(silhouette_score(X, kmeans), 4))
 
-print("\nCluster sizes (hierarchical):", np.bincount(hier).tolist())
-print("Cluster sizes (k-means):", np.bincount(kmeans).tolist())
-print("Similarity between the two methods:",
-      round(adjusted_rand_score(hier, kmeans), 4))
-print("Similarity with actual species (hierarchical):",
-      round(adjusted_rand_score(iris.target, hier), 4))
-print("Similarity with actual species (k-means):",
-      round(adjusted_rand_score(iris.target, kmeans), 4))
+plt.scatter(X[:, 0], X[:, 1], c=hier)
+plt.title("Hierarchical Clusters")
+plt.xlabel(data.feature_names[0])
+plt.ylabel(data.feature_names[1])
+plt.show()
